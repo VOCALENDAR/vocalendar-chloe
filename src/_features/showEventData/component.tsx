@@ -9,6 +9,16 @@ type Props = {
   sx?: SxProps
 }
 
+const formatEventTime = (start: string) => {
+  const match = start.match(/T(\d{2}):(\d{2})/)
+  if (!match) return start
+
+  const hour = Number(match[1])
+  const period = hour < 12 ? '午前' : '午後'
+  const hour12 = hour % 12 || 12
+  return `${period}${hour12}時${match[2]}分`
+}
+
 const ShowEventData: React.FC<Props> = ({ event, sx }) => (
   <Paper
     sx={{
@@ -28,7 +38,17 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => (
       siteURL={extractURL(event.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '') ?? '')}
     ></OgImage>
     <div>
-      <Typography sx={{ fontWeight: 'bold' }}>{event.title || event.summary}</Typography>
+      <Typography sx={{ fontWeight: 'bold', fontSize: '1.5em' }}>{event.title || event.summary}</Typography>
+    </div>
+    <div>
+      <Typography sx={{ fontWeight: 'bold' }}>
+        📅
+        <span style={{ fontWeight: 'normal' }}>{event.start.replace(/^(\d{4}).*$/, '$1年')}</span>
+        <span style={{ fontSize: '1.5em' }}>{event.start.replace(/^\d{4}-(\d{2})-(\d{2}).*$/, '$1月$2日')}</span>
+      </Typography>
+    </div>
+    <div>
+      <Typography sx={{ fontWeight: 'bold' }}>🕐{formatEventTime(event.start)}</Typography>
     </div>
     <div>
       <Typography sx={{ fontWeight: 'bold' }}>🏢{event.location}</Typography>
@@ -42,9 +62,6 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => (
         loading="lazy"
       />
     )}
-    <div>
-      <Typography sx={{ fontWeight: 'bold' }}>📅{event.start}</Typography>
-    </div>
     <div>
       <Typography sx={{ whiteSpace: 'pre-line', marginTop: '10px' }}>
         {/* 改行を反映 */}
