@@ -3,6 +3,9 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import integrationPlugIn from '@fullcalendar/interaction'
 import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
+import AndroidIcon from '@mui/icons-material/Android'
+import AppleIcon from '@mui/icons-material/Apple'
+import XIcon from '@mui/icons-material/X'
 import { Avatar, Box, Button, Drawer, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import { MouseEventHandler, useState } from 'react'
 import SearchBox from '../../_features/searchBox'
@@ -51,9 +54,42 @@ const Home: React.FC<Props> = props => {
           onClose={() => setMenuAnchor(null)}
           slotProps={{ paper: { sx: { backgroundColor: '#f0f0f0', borderRadius: '8px' } } }}
         >
-          <MenuItem onClick={() => setMenuAnchor(null)}>Vocalendarについて</MenuItem>
-          <MenuItem onClick={() => setMenuAnchor(null)}>Vocalendar編集メンバー</MenuItem>
-          <MenuItem onClick={() => setMenuAnchor(null)}>イベント登録依頼</MenuItem>
+          <MenuItem
+            component="a"
+            href="https://vocalendar.jp/about/"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setMenuAnchor(null)}
+          >
+            Vocalendarについて
+          </MenuItem>
+          <MenuItem onClick={() => setMenuAnchor(null)} sx={{ color: '#aaaaaa' }}>
+            Vocalendar編集メンバー
+          </MenuItem>
+          <MenuItem onClick={() => setMenuAnchor(null)} sx={{ color: '#aaaaaa' }}>
+            イベント登録依頼
+          </MenuItem>
+          <Stack direction="row" spacing={5} sx={{ justifyContent: 'center', mt: 1 }}>
+            <a
+              href="https://play.google.com/store/apps/details?id=jp.vocalendar&hl=ja&pli=1"
+              aria-label="Google Play"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <AndroidIcon sx={{ color: '#666666', fontSize: '30px' }} />
+            </a>
+            <a
+              href="https://apps.apple.com/jp/app/vocalendar/id1548987654"
+              aria-label="Apple Store"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <AppleIcon sx={{ color: '#aaaaaa', fontSize: '30px' }} />
+            </a>
+            <a href="https://x.com/VOCALENDAR" aria-label="X" target="_blank" rel="noreferrer">
+              <XIcon sx={{ color: '#666666', fontSize: '30px' }} />
+            </a>
+          </Stack>
         </Menu>
         <Typography
           sx={{ fontWeight: 'bold', fontSize: '1.7em', display: 'inline-block', verticalAlign: '-6px', width: '280px' }}
