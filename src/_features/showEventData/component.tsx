@@ -10,7 +10,20 @@ type Props = {
 }
 
 const ShowEventData: React.FC<Props> = ({ event, sx }) => (
-  <Paper sx={{ maxWidth: '600px', ...sx }}>
+  <Paper
+    sx={{
+      maxWidth: '600px',
+      ...sx,
+      animation: 'showEventDataFadeIn 400ms ease-out both',
+      '@keyframes showEventDataFadeIn': {
+        from: { opacity: 0 },
+        to: { opacity: 1 },
+      },
+      '@media (prefers-reduced-motion: reduce)': {
+        animation: 'none',
+      },
+    }}
+  >
     <OgImage
       siteURL={extractURL(event.description?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '') ?? '')}
     ></OgImage>

@@ -6,13 +6,14 @@ import SearchListCompornent from './component'
 type Props = {
   /* 現状なにもしてない */
   onClickAdditionalProcess?: () => void
+  animationKey?: number
 }
 
 /**
  * 検索一覧のコンテナ
  * @returns
  */
-const SearchList: React.FC<Props> = _props => {
+const SearchList: React.FC<Props> = props => {
   const { searchText, searchDay } = useSearchTextContext()
 
   const { isPending, error, data } = useQuery({
@@ -53,7 +54,7 @@ const SearchList: React.FC<Props> = _props => {
   //   props.onClickAdditionalProcess?.()
   // }, [])
 
-  return <SearchListCompornent events={data} />
+  return <SearchListCompornent key={`${searchText}-${searchDay ?? ''}-${props.animationKey ?? 0}`} events={data} />
 }
 
 export default SearchList

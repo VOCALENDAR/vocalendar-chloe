@@ -38,6 +38,7 @@ const Home: React.FC<Props> = props => {
   const drawerWidth = '320px'
   const [isOpenSearchDialog, setOpenSearchDialog] = useState(false)
   const [isHideAllDays, setHideAllDays] = useState(false)
+  const [searchAnimationKey, setSearchAnimationKey] = useState(0)
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
   const { selectedEvent, setSelectedEvent } = useSearchListSelectedContext()
   return (
@@ -241,12 +242,37 @@ const Home: React.FC<Props> = props => {
               setSelectedEvent(undefined)
             }}
             sx={{ width: `${drawerWidth}px` }}
-            slotProps={{ paper: { sx: { borderRadius: '12px', my: '8px', mr: '8px', height: 'calc(100% - 16px)' } } }}
+            slotProps={{
+              paper: {
+                sx: {
+                  borderRadius: '12px',
+                  my: '8px',
+                  mr: '8px',
+                  height: 'calc(100% - 16px)',
+                  backgroundColor: 'transparent',
+                  boxShadow: 'none',
+                },
+              },
+            }}
           >
-            <Stack direction={'row'} sx={{ overflow: 'hidden' }}>
-              <Stack direction={'column'} spacing={2} sx={{ m: 1 }}>
-                <SearchBox inputProps={{ sx: { fontSize: '1.5em', height: '2em', mr: -1, pl: '15px' } }} />
-                <SearchList />
+            <Stack direction={'row'} sx={{ overflow: 'hidden', columnGap: 2 }}>
+              <Stack
+                direction={'column'}
+                spacing={2}
+                sx={{
+                  m: 1,
+                  backgroundColor: '#fff',
+                  borderRadius: '12px',
+                  p: 1,
+                  width: `${drawerWidth}px`,
+                  height: 'calc(100% - 16px)',
+                }}
+              >
+                <SearchBox
+                  inputProps={{ sx: { fontSize: '1.5em', height: '2em', mr: -1, pl: '15px' } }}
+                  onClickAdditionalProcess={() => setSearchAnimationKey(key => key + 1)}
+                />
+                <SearchList animationKey={searchAnimationKey} />
               </Stack>
               {selectedEvent && (
                 <ShowEventData

@@ -23,6 +23,16 @@ const SearchListCompornent: React.FC<Props> = React.memo(function SearchBoxInner
           marginRight: `${openSearchDetail ? '600px' : '0'}`,
           height: '100vh',
           overflowY: 'auto',
+          backgroundColor: '#fff',
+          animation: 'searchListExpand 400ms ease-out both',
+          transformOrigin: 'top',
+          '@keyframes searchListExpand': {
+            from: { opacity: 0, height: 0 },
+            to: { opacity: 1, height: '100vh' },
+          },
+          '@media (prefers-reduced-motion: reduce)': {
+            animation: 'none',
+          },
         }}
       >
         <Stack direction={'column'} spacing={2}>
