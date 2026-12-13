@@ -43,12 +43,12 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => (
     <div>
       <Typography sx={{ fontWeight: 'bold' }}>
         📅
-        <span style={{ fontWeight: 'normal' }}>{event.start.replace(/^(\d{4}).*$/, '$1年')}</span>
-        <span style={{ fontSize: '1.5em' }}>{event.start.replace(/^\d{4}-(\d{2})-(\d{2}).*$/, '$1月$2日')}</span>
+        <span style={{ fontWeight: 'normal' }}>{event.start?.replace(/^(\d{4}).*$/, '$1年')}</span>
+        <span style={{ fontSize: '1.5em' }}>{event.start?.replace(/^\d{4}-(\d{2})-(\d{2}).*$/, '$1月$2日')}</span>
       </Typography>
     </div>
     <div>
-      <Typography sx={{ fontWeight: 'bold' }}>🕐{formatEventTime(event.start)}</Typography>
+      <Typography sx={{ fontWeight: 'bold' }}>🕐{event.start && formatEventTime(event.start)}</Typography>
     </div>
     <div>
       <Typography sx={{ fontWeight: 'bold' }}>🏢{event.location}</Typography>
