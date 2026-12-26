@@ -507,6 +507,7 @@ const Home: React.FC<Props> = props => {
             eventBackgroundColor="#169D7D"
             contentHeight={isMobile ? 'calc(100dvh - 148px)' : 'calc(100vh - 110px)'}
             // aspectRatio={1.5} // 変化がない・・・
+            scrollTime={'09:00:00'}
           />
         </Box>
       </Box>
