@@ -30,8 +30,8 @@ import './fullcalendar.css'
 
 type Props = {
   calendarRef: React.RefObject<FullCalendar>
-  goNext: MouseEventHandler<HTMLButtonElement>
-  goPrev: MouseEventHandler<HTMLButtonElement>
+  goNext: () => void
+  goPrev: () => void
   goToday: MouseEventHandler<HTMLButtonElement>
   changeView: MouseEventHandler<HTMLButtonElement>
   toggleShowDayEvent: MouseEventHandler<HTMLButtonElement>
@@ -129,6 +129,147 @@ const Home: React.FC<Props> = props => {
     } else {
       props.setShowEventData(undefined)
     }
+  }
+  // スマホではカレンダーを横にフリックして前へ・次へ移動できるようにする
+  const calendarWrapRef = useRef<HTMLDivElement>(null)
+  const touchStartRef = useRef<{
+    x: number
+    y: number
+    time: number
+    id: number
+    lastX: number
+    lastTime: number
+    velocity: number
+  } | null>(null)
+  const lastSwipeAtRef = useRef(0)
+  const swipeAnimatingRef = useRef(false)
+  const swipeOffsetRef = useRef(0)
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const resetCalendarTransform = (animate: boolean) => {
+    const element = calendarWrapRef.current
+    swipeOffsetRef.current = 0
+    if (!element) return
+    // 少しだけ行き過ぎて戻る、柔らかいバネのような動きにする
+    element.style.transition = animate ? 'transform 300ms cubic-bezier(0.34, 1.25, 0.64, 1)' : ''
+    element.style.transform = ''
+  }
+  const onCalendarTouchStart = (event: React.TouchEvent) => {
+    if (!isMobile || swipeAnimatingRef.current || event.touches.length !== 1) {
+      touchStartRef.current = null
+      return
+    }
+    const touch = event.touches[0]
+    // 画面端はiOS Safariの戻る・進むジェスチャーと競合するため除外する
+    if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) {
+      touchStartRef.current = null
+      return
+    }
+    const now = Date.now()
+    touchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      time: now,
+      id: touch.identifier,
+      lastX: touch.clientX,
+      lastTime: now,
+      velocity: 0,
+    }
+    resetCalendarTransform(false)
+  }
+  const onCalendarTouchMove = (event: React.TouchEvent) => {
+    const start = touchStartRef.current
+    if (!start || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    const now = Date.now()
+    if (now > start.lastTime) {
+      const instantVelocity = (touch.clientX - start.lastX) / (now - start.lastTime)
+      start.velocity = start.velocity * 0.6 + instantVelocity * 0.4
+      start.lastX = touch.clientX
+      start.lastTime = now
+    }
+    // 縦方向が優勢な動きはスクロールとして扱い、フリック判定をやめる
+    if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx) * 0.58) {
+      touchStartRef.current = null
+      resetCalendarTransform(true)
+      return
+    }
+    // 指の動きにほぼそのまま追随させる（再レンダリングを避けてDOMを直接操作）。
+    // 大きく引いたときだけ、少し重みのある抵抗をかける
+    if (Math.abs(dx) > 4 && !prefersReducedMotion()) {
+      const element = calendarWrapRef.current
+      if (element) {
+        const distance = Math.abs(dx)
+        const offset = Math.sign(dx) * (distance <= 140 ? distance : 140 + (distance - 140) * 0.45)
+        swipeOffsetRef.current = offset
+        element.style.transition = ''
+        element.style.transform = `translateX(${offset}px)`
+      }
+    }
+  }
+  const navigateWithSwipeAnimation = (direction: 1 | -1) => {
+    lastSwipeAtRef.current = Date.now()
+    const element = calendarWrapRef.current
+    if (!element || prefersReducedMotion()) {
+      resetCalendarTransform(false)
+      if (direction < 0) {
+        props.goNext()
+      } else {
+        props.goPrev()
+      }
+      return
+    }
+    swipeAnimatingRef.current = true
+    // 今の月をフリック方向へ送り出してから、次の月を反対側から滑り込ませる
+    const outOffset = direction * Math.max(Math.abs(swipeOffsetRef.current), Math.min(element.offsetWidth * 0.45, 220))
+    element.style.transition = 'transform 150ms ease-in'
+    element.style.transform = `translateX(${outOffset}px)`
+    window.setTimeout(() => {
+      if (direction < 0) {
+        props.goNext()
+      } else {
+        props.goPrev()
+      }
+      element.style.transition = 'none'
+      element.style.transform = `translateX(${-direction * 72}px)`
+      void element.offsetWidth // アニメーション開始位置を確定させる
+      element.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+      element.style.transform = ''
+      swipeOffsetRef.current = 0
+      window.setTimeout(() => {
+        element.style.transition = ''
+        swipeAnimatingRef.current = false
+      }, 280)
+    }, 150)
+  }
+  const onCalendarTouchEnd = (event: React.TouchEvent) => {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!start) return
+    const touch = Array.from(event.changedTouches).find(changed => changed.identifier === start.id)
+    if (!touch) {
+      resetCalendarTransform(true)
+      return
+    }
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    const elapsed = Date.now() - start.time
+    // 距離が短くても、素早いフリックなら移動する
+    const isSwipe =
+      Math.abs(dy) < Math.abs(dx) * 0.58 &&
+      elapsed <= 1000 &&
+      (Math.abs(dx) >= 45 ||
+        (Math.abs(dx) >= 20 && Math.abs(start.velocity) >= 0.45 && Math.sign(start.velocity) === Math.sign(dx)))
+    if (!isSwipe) {
+      resetCalendarTransform(true)
+      return
+    }
+    navigateWithSwipeAnimation(dx < 0 ? -1 : 1)
+  }
+  const onCalendarTouchCancel = () => {
+    touchStartRef.current = null
+    resetCalendarTransform(true)
   }
   const closeButtonSx = {
     position: 'absolute',
@@ -469,7 +610,14 @@ const Home: React.FC<Props> = props => {
             </Stack>
           </Drawer>
         </SearchTextProvider>
-        <Box sx={{ width: '100%', order: { xs: 6, sm: 11 } }}>
+        <Box
+          ref={calendarWrapRef}
+          onTouchStart={onCalendarTouchStart}
+          onTouchMove={onCalendarTouchMove}
+          onTouchEnd={onCalendarTouchEnd}
+          onTouchCancel={onCalendarTouchCancel}
+          sx={{ width: '100%', order: { xs: 6, sm: 11 }, touchAction: { xs: 'pan-y pinch-zoom', sm: 'auto' } }}
+        >
           <FullCalendar
             ref={props.calendarRef}
             plugins={[dayGridPlugin, timeGridPlugin, integrationPlugIn]}
@@ -502,7 +650,11 @@ const Home: React.FC<Props> = props => {
             // select={info => {
             //   alert(info)
             // }}
-            eventClick={props.eventClick}
+            eventClick={info => {
+              // フリック直後にイベントのタップとして誤判定されないようにする
+              if (Date.now() - lastSwipeAtRef.current < 600) return
+              props.eventClick(info)
+            }}
             eventBorderColor="#169D7D"
             eventBackgroundColor="#169D7D"
             contentHeight={isMobile ? 'calc(100dvh - 148px)' : 'calc(100vh - 110px)'}

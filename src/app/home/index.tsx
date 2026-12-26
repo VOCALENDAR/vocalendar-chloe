@@ -75,7 +75,7 @@ const HomeContainer: React.FC<Props> = React.memo(function HomeContainerInner(_p
   /**
    * 次へ(View依存？例えば月表示の場合には次月が表示される)
    */
-  const goNext = useCallback<MouseEventHandler<HTMLButtonElement>>(() => {
+  const goNext = useCallback(() => {
     const api = calendarRef.current?.getApi()
     api?.next()
     setCalendarTitle(api?.view.title)
@@ -84,7 +84,7 @@ const HomeContainer: React.FC<Props> = React.memo(function HomeContainerInner(_p
   /**
    * 前へ(View依存？例えば月表示の場合には次月が表示される)
    */
-  const goPrev = useCallback<MouseEventHandler<HTMLButtonElement>>(() => {
+  const goPrev = useCallback(() => {
     const api = calendarRef.current?.getApi()
     api?.prev()
     setCalendarTitle(api?.view.title)
