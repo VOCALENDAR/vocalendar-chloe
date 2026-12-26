@@ -55,7 +55,12 @@ const SearchBoxCompornent: React.FC<Props> = React.memo(function SearchBoxInner(
         </Stack>
         <Collapse in={openDatePicker}>
           <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <DatePicker format="YYYY/MM/DD" onChange={props.dateOnChangeHandler} defaultValue={dayjs()} />
+            <DatePicker
+              format="YYYY/MM/DD"
+              onChange={props.dateOnChangeHandler}
+              defaultValue={dayjs()}
+              sx={{ width: '100%' }}
+            />
           </LocalizationProvider>
         </Collapse>
       </FormControl>

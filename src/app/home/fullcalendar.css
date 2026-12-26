@@ -1,3 +1,31 @@
 .fc-event-title {
   font-size: 0.8em;
 }
+
+/* スマホ（600px未満）ではカレンダーの文字と余白を詰める */
+@media (max-width: 599.95px) {
+  .fc .fc-col-header-cell-cushion {
+    padding: 4px 0;
+    font-size: 0.8rem;
+  }
+  .fc .fc-daygrid-day-number {
+    padding: 2px 4px;
+    font-size: 0.8rem;
+  }
+  .fc .fc-daygrid-event {
+    margin-top: 1px;
+    padding: 0 2px;
+  }
+  .fc-event-title,
+  .fc-event-time {
+    font-size: 0.65em;
+  }
+  .fc .fc-daygrid-more-link {
+    font-size: 0.7em;
+  }
+  .fc .fc-timegrid-slot-label-cushion,
+  .fc .fc-timegrid-axis-cushion {
+    font-size: 0.7rem;
+    padding: 0 2px;
+  }
+}

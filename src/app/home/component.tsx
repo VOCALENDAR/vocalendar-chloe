@@ -5,8 +5,20 @@ import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import AndroidIcon from '@mui/icons-material/Android'
 import AppleIcon from '@mui/icons-material/Apple'
+import CloseIcon from '@mui/icons-material/Close'
 import XIcon from '@mui/icons-material/X'
-import { Avatar, Box, Button, Drawer, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import {
+  Avatar,
+  Box,
+  Button,
+  Drawer,
+  IconButton,
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+  useMediaQuery,
+} from '@mui/material'
 import { MouseEventHandler, useState } from 'react'
 import SearchBox from '../../_features/searchBox'
 import SearchList from '../../_features/searchList'
@@ -41,13 +53,40 @@ const Home: React.FC<Props> = props => {
   const [searchAnimationKey, setSearchAnimationKey] = useState(0)
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
   const { selectedEvent, setSelectedEvent } = useSearchListSelectedContext()
+  // 600px未満をスマホ扱いにする
+  const isMobile = useMediaQuery('(max-width:599.95px)', { noSsr: true })
+  const viewType = props.calendarRef.current?.getApi()?.view.type
+  const viewUnit = viewType == 'timeGridWeek' ? '週' : viewType == 'timeGridDay' ? '日' : '月'
+  const toggleAllDay = (event: React.MouseEvent<HTMLElement>) => {
+    props.toggleShowDayEvent(event as React.MouseEvent<HTMLButtonElement>)
+    setHideAllDays(!isHideAllDays)
+  }
+  const closeButtonSx = {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    zIndex: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    boxShadow: 1,
+    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.95)' },
+  } as const
   return (
     <>
-      <Box className="vocalendar-main">
+      <Box
+        className="vocalendar-main"
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          rowGap: { xs: 1, sm: 0 },
+          px: { xs: 0.5, sm: 0 },
+        }}
+      >
         <Button
           variant="text"
           startIcon={<Avatar src={'./logo.vocalendar.png'} />}
           onClick={e => setMenuAnchor(e.currentTarget)}
+          sx={{ order: 1, minWidth: { xs: 'auto', sm: '64px' }, px: { xs: 0.5, sm: 1 } }}
         ></Button>
         <Menu
           anchorEl={menuAnchor}
@@ -63,6 +102,15 @@ const Home: React.FC<Props> = props => {
             onClick={() => setMenuAnchor(null)}
           >
             Vocalendarについて
+          </MenuItem>
+          <MenuItem
+            onClick={event => {
+              toggleAllDay(event)
+              setMenuAnchor(null)
+            }}
+            sx={{ display: { xs: 'flex', sm: 'none' } }}
+          >
+            {isHideAllDays ? '終日イベントを表示' : '終日イベントを隠す'}
           </MenuItem>
           <MenuItem onClick={() => setMenuAnchor(null)} sx={{ color: '#aaaaaa' }}>
             Vocalendar編集メンバー
@@ -93,143 +141,178 @@ const Home: React.FC<Props> = props => {
           </Stack>
         </Menu>
         <Typography
-          sx={{ fontWeight: 'bold', fontSize: '1.7em', display: 'inline-block', verticalAlign: '-6px', width: '280px' }}
+          sx={{
+            fontWeight: 'bold',
+            fontSize: { xs: '1.35em', sm: '1.7em' },
+            order: 2,
+            flexGrow: { xs: 1, sm: 0 },
+            minWidth: 0,
+            width: { xs: 'auto', sm: '280px' },
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
         >
           {props.calendarTitle}
         </Typography>
-        <Button
-          variant="contained"
+        {/* スマホではここで改行して、操作ボタンを2段目に置く */}
+        <Box sx={{ display: { xs: 'block', sm: 'none' }, flexBasis: '100%', height: 0, order: 4 }} />
+        <Box
           sx={{
-            borderRadius: '10px',
-            ml: 2,
-            backgroundColor: '#169D7D',
-            boxShadow: 0, // 影を消す
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.goToday}
-        >
-          今日
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            borderRadius: '10px 0 0 10px',
-            ml: 2,
-            backgroundColor: '#169D7D',
-            boxShadow: 0, // 影を消す
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.goPrev}
-        >
-          前の
-          {(() => {
-            const type = props.calendarRef.current?.getApi()?.view.type
-            return type == 'dayGridMonth' ? '月' : type == 'timeGridWeek' ? '週' : '日'
-          })()}
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            borderRadius: '0 10px 10px 0',
-            ml: 0.5,
-            backgroundColor: '#169D7D',
-            boxShadow: 0, // 影を消す
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.goNext}
-        >
-          次の
-          {(() => {
-            const type = props.calendarRef.current?.getApi()?.view.type
-            return type == 'dayGridMonth' ? '月' : type == 'timeGridWeek' ? '週' : '日'
-          })()}
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            borderRadius: '10px 0 0 10px',
-            ml: 2,
-            backgroundColor: '#79DA77',
-            boxShadow: 0, // 影を消す
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.changeView}
-          value={'dayGridMonth'}
-          disabled={props.calendarRef.current?.getApi()?.view.type === 'dayGridMonth'}
-        >
-          月表示
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            backgroundColor: '#79DA77',
-            boxShadow: 0, // 影を消す
-            borderRadius: '0',
-            ml: 0.5,
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.changeView}
-          value={'timeGridWeek'}
-          disabled={props.calendarRef.current?.getApi()?.view.type === 'timeGridWeek'}
-        >
-          週表示
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            borderRadius: '0 10px 10px 0',
-            backgroundColor: '#79DA77',
-            ml: 0.5,
-            boxShadow: 0, // 影を消す
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={props.changeView}
-          value={'timeGridDay'}
-          disabled={props.calendarRef.current?.getApi()?.view.type === 'timeGridDay'}
-        >
-          日表示
-        </Button>
-        <Button
-          variant="contained"
-          sx={{
-            borderRadius: '10px',
-            backgroundColor: '#79DA77',
-            boxShadow: 0, // 影を消す
-            ml: 2,
-            '&:active': {
-              boxShadow: 0, // 影を消す
-              transform: 'translateY(2px)', // 2px下にずらす
-            },
-          }}
-          onClick={event => {
-            props.toggleShowDayEvent(event)
-            setHideAllDays(!isHideAllDays)
+            display: { xs: 'flex', sm: 'contents' },
+            alignItems: 'center',
+            width: { xs: '100%', sm: 'auto' },
+            order: 5,
           }}
         >
-          {isHideAllDays ? '終日イベントを表示' : '終日イベントを隠す'}
-        </Button>
+          <Button
+            variant="contained"
+            sx={{
+              borderRadius: '10px',
+              ml: { xs: 0.5, sm: 2 },
+              minWidth: { xs: '52px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 2, sm: 3 },
+              backgroundColor: '#169D7D',
+              boxShadow: 0, // 影を消す
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.goToday}
+          >
+            今日
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              borderRadius: '10px 0 0 10px',
+              ml: { xs: 0, sm: 2 },
+              minWidth: { xs: '44px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 1, sm: 4 },
+              backgroundColor: '#169D7D',
+              boxShadow: 0, // 影を消す
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.goPrev}
+          >
+            {isMobile ? '前' : `前の${viewUnit}`}
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              borderRadius: '0 10px 10px 0',
+              ml: 0.5,
+              minWidth: { xs: '44px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 3, sm: 5 },
+              backgroundColor: '#169D7D',
+              boxShadow: 0, // 影を消す
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.goNext}
+          >
+            {isMobile ? '次' : `次の${viewUnit}`}
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              borderRadius: '10px 0 0 10px',
+              ml: { xs: 1, sm: 2 },
+              minWidth: { xs: '44px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 4, sm: 6 },
+              backgroundColor: '#79DA77',
+              boxShadow: 0, // 影を消す
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.changeView}
+            value={'dayGridMonth'}
+            disabled={props.calendarRef.current?.getApi()?.view.type === 'dayGridMonth'}
+          >
+            {isMobile ? '月' : '月表示'}
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              backgroundColor: '#79DA77',
+              boxShadow: 0, // 影を消す
+              borderRadius: '0',
+              ml: 0.5,
+              minWidth: { xs: '44px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 5, sm: 7 },
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.changeView}
+            value={'timeGridWeek'}
+            disabled={props.calendarRef.current?.getApi()?.view.type === 'timeGridWeek'}
+          >
+            {isMobile ? '週' : '週表示'}
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              borderRadius: '0 10px 10px 0',
+              backgroundColor: '#79DA77',
+              ml: 0.5,
+              minWidth: { xs: '44px', sm: '64px' },
+              px: { xs: 1, sm: 2 },
+              order: { xs: 6, sm: 8 },
+              boxShadow: 0, // 影を消す
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={props.changeView}
+            value={'timeGridDay'}
+            disabled={props.calendarRef.current?.getApi()?.view.type === 'timeGridDay'}
+          >
+            {isMobile ? '日' : '日表示'}
+          </Button>
+          <Button
+            variant="contained"
+            sx={{
+              display: { xs: 'none', sm: 'inline-flex' },
+              borderRadius: '10px',
+              backgroundColor: '#79DA77',
+              boxShadow: 0, // 影を消す
+              ml: 2,
+              order: 9,
+              '&:active': {
+                boxShadow: 0, // 影を消す
+                transform: 'translateY(2px)', // 2px下にずらす
+              },
+            }}
+            onClick={toggleAllDay}
+          >
+            {isHideAllDays ? '終日イベントを表示' : '終日イベントを隠す'}
+          </Button>
+        </Box>
         <Button
           variant="text"
           startIcon={<Avatar src={'./button.search.png'} />}
-          sx={{ ml: 1 }}
+          sx={{
+            ml: { xs: 0, sm: 1 },
+            order: { xs: 3, sm: 10 },
+            minWidth: { xs: 'auto', sm: '64px' },
+            px: { xs: 0.5, sm: 1 },
+          }}
           onClick={() => setOpenSearchDialog(true)}
         ></Button>
         {/* 検索結果一覧 */}
@@ -241,31 +324,33 @@ const Home: React.FC<Props> = props => {
               setOpenSearchDialog(false)
               setSelectedEvent(undefined)
             }}
-            sx={{ width: `${drawerWidth}px` }}
             slotProps={{
               paper: {
                 sx: {
-                  borderRadius: '12px',
-                  my: '8px',
-                  mr: '8px',
-                  height: 'calc(100% - 16px)',
+                  width: { xs: '100vw', sm: 'auto' },
+                  maxWidth: { xs: '100vw', sm: 'none' },
+                  borderRadius: { xs: 0, sm: '12px' },
+                  my: { xs: 0, sm: '8px' },
+                  mr: { xs: 0, sm: '8px' },
+                  height: { xs: '100%', sm: 'calc(100% - 16px)' },
                   backgroundColor: 'transparent',
                   boxShadow: 'none',
                 },
               },
             }}
           >
-            <Stack direction={'row'} sx={{ overflow: 'hidden', columnGap: 2 }}>
+            <Stack direction={'row'} sx={{ overflow: 'hidden', columnGap: 2, position: 'relative', height: '100%' }}>
               <Stack
                 direction={'column'}
                 spacing={2}
                 sx={{
-                  m: 1,
+                  m: { xs: 0, sm: 1 },
                   backgroundColor: '#fff',
-                  borderRadius: '12px',
+                  borderRadius: { xs: 0, sm: '12px' },
                   p: 1,
-                  width: `${drawerWidth}px`,
-                  height: 'calc(100% - 16px)',
+                  width: { xs: '100%', sm: drawerWidth },
+                  height: { xs: '100%', sm: 'calc(100% - 16px)' },
+                  boxSizing: 'border-box',
                 }}
               >
                 <SearchBox
@@ -275,60 +360,77 @@ const Home: React.FC<Props> = props => {
                 <SearchList animationKey={searchAnimationKey} />
               </Stack>
               {selectedEvent && (
-                <ShowEventData
-                  event={selectedEvent}
+                <Box
                   sx={{
-                    overflow: 'auto',
-                    maxHeight: '100vh',
-                    borderRadius: '12px',
-                    my: '8px',
-                    mr: '8px',
-                    p: 1,
-                    height: 'calc(100% - 16px)',
+                    position: { xs: 'absolute', sm: 'static' },
+                    inset: { xs: 0, sm: 'auto' },
+                    zIndex: { xs: 1, sm: 'auto' },
+                    display: 'flex',
                   }}
-                />
+                >
+                  <ShowEventData
+                    event={selectedEvent}
+                    sx={{
+                      overflow: 'auto',
+                      maxWidth: { xs: 'none', sm: '600px' },
+                      width: { xs: '100%', sm: 'auto' },
+                      maxHeight: { xs: 'none', sm: '100vh' },
+                      borderRadius: { xs: 0, sm: '12px' },
+                      my: { xs: 0, sm: '8px' },
+                      mr: { xs: 0, sm: '8px' },
+                      height: { xs: '100%', sm: 'calc(100% - 16px)' },
+                    }}
+                  />
+                  {isMobile && (
+                    <IconButton aria-label="閉じる" onClick={() => setSelectedEvent(undefined)} sx={closeButtonSx}>
+                      <CloseIcon />
+                    </IconButton>
+                  )}
+                </Box>
               )}
             </Stack>
           </Drawer>
         </SearchTextProvider>
-        <FullCalendar
-          ref={props.calendarRef}
-          plugins={[dayGridPlugin, timeGridPlugin, integrationPlugIn]}
-          initialView="dayGridMonth"
-          // customButtons={props.customButtons}
-          headerToolbar={{
-            left: '',
-            center: '',
-            right: '',
-          }}
-          navLinks={true}
-          businessHours={true}
-          displayEventTime={true}
-          fixedWeekCount={false} // 必ず6週表示するかどうか
-          dayMaxEventRows={5} // 1日にいくつイベント表示するか。contentHeight と一緒に計算する必要あり
-          editable={false}
-          //events = {(info, succesCallback, failureCallback)=>{}}
-          eventSources={props.eventSources}
-          eventSourceSuccess={props.eventSourceSuccess}
-          eventSourceFailure={error => {
-            console.log(error)
-          }}
-          eventTimeFormat={{
-            hour: 'numeric',
-            minute: '2-digit',
-            meridiem: false,
-          }}
-          // うごかない？
-          selectable={true}
-          // select={info => {
-          //   alert(info)
-          // }}
-          eventClick={props.eventClick}
-          eventBorderColor="#169D7D"
-          eventBackgroundColor="#169D7D"
-          contentHeight={'calc(100vh - 110px)'}
-          // aspectRatio={1.5} // 変化がない・・・
-        />
+        <Box sx={{ width: '100%', order: { xs: 6, sm: 11 } }}>
+          <FullCalendar
+            ref={props.calendarRef}
+            plugins={[dayGridPlugin, timeGridPlugin, integrationPlugIn]}
+            initialView="dayGridMonth"
+            // customButtons={props.customButtons}
+            headerToolbar={{
+              left: '',
+              center: '',
+              right: '',
+            }}
+            navLinks={true}
+            businessHours={true}
+            displayEventTime={true}
+            fixedWeekCount={false} // 必ず6週表示するかどうか
+            dayMaxEventRows={isMobile ? 3 : 5} // 1日にいくつイベント表示するか。contentHeight と一緒に計算する必要あり
+            editable={false}
+            //events = {(info, succesCallback, failureCallback)=>{}}
+            eventSources={props.eventSources}
+            eventSourceSuccess={props.eventSourceSuccess}
+            eventSourceFailure={error => {
+              console.log(error)
+            }}
+            eventTimeFormat={{
+              hour: 'numeric',
+              minute: '2-digit',
+              meridiem: false,
+            }}
+            // うごかない？
+            selectable={true}
+            // select={info => {
+            //   alert(info)
+            // }}
+            eventClick={props.eventClick}
+            eventBorderColor="#169D7D"
+            eventBackgroundColor="#169D7D"
+            contentHeight={isMobile ? 'calc(100dvh - 148px)' : 'calc(100vh - 110px)'}
+            // aspectRatio={1.5} // 変化がない・・・
+          />
+        </Box>
       </Box>
       <Drawer
         anchor="right"
@@ -336,10 +438,31 @@ const Home: React.FC<Props> = props => {
         onClose={(_event, _reason) => {
           props.setShowEventData(undefined)
         }}
-        sx={{ width: `${drawerWidth}px` }}
-        slotProps={{ paper: { sx: { borderRadius: '12px', my: '8px', mr: '8px', p: 1, height: 'calc(100% - 16px)' } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: { xs: 'calc(100vw - 16px)', sm: 'auto' },
+              maxWidth: '616px',
+              borderRadius: '12px',
+              my: '8px',
+              mr: '8px',
+              p: { xs: 0.5, sm: 1 },
+              height: 'calc(100% - 16px)',
+              overflow: 'hidden',
+            },
+          },
+        }}
       >
-        {props.showEventData && <ShowEventData event={props.showEventData} />}
+        {props.showEventData && (
+          <Box sx={{ height: '100%', overflowY: 'auto' }}>
+            <ShowEventData event={props.showEventData} sx={{ maxWidth: { xs: 'none', sm: '600px' } }} />
+          </Box>
+        )}
+        {isMobile && props.showEventData && (
+          <IconButton aria-label="閉じる" onClick={() => props.setShowEventData(undefined)} sx={closeButtonSx}>
+            <CloseIcon />
+          </IconButton>
+        )}
       </Drawer>
     </>
   )

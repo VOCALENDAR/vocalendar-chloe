@@ -19,9 +19,12 @@ const SearchListCompornent: React.FC<Props> = React.memo(function SearchBoxInner
     <>
       <Box
         sx={{
-          maxWidth: '600px',
-          marginRight: `${openSearchDetail ? '600px' : '0'}`,
-          height: '100vh',
+          maxWidth: { xs: 'none', sm: '600px' },
+          width: '100%',
+          marginRight: { xs: 0, sm: openSearchDetail ? '600px' : '0' },
+          height: { xs: 'auto', sm: '100vh' },
+          flex: { xs: 1, sm: 'initial' },
+          minHeight: 0,
           overflowY: 'auto',
           backgroundColor: '#fff',
           animation: 'searchListExpand 400ms ease-out both',
@@ -37,7 +40,7 @@ const SearchListCompornent: React.FC<Props> = React.memo(function SearchBoxInner
       >
         <Stack direction={'column'} spacing={2}>
           {_props.events?.map((event, index) => (
-            <Paper key={index} sx={{ maxWidth: '600px', borderRadius: '8px', overflow: 'hidden' }}>
+            <Paper key={index} sx={{ maxWidth: { xs: 'none', sm: '600px' }, borderRadius: '8px', overflow: 'hidden' }}>
               <div
                 onClick={() => {
                   setOpenSearchDeteil(true)
