@@ -132,16 +132,29 @@ const Home: React.FC<Props> = props => {
   }
   // スマホではカレンダーを横にフリックして前へ・次へ移動できるようにする
   const calendarWrapRef = useRef<HTMLDivElement>(null)
-  const touchStartRef = useRef<{ x: number; y: number; time: number; id: number } | null>(null)
+  const touchStartRef = useRef<{
+    x: number
+    y: number
+    time: number
+    id: number
+    lastX: number
+    lastTime: number
+    velocity: number
+  } | null>(null)
   const lastSwipeAtRef = useRef(0)
+  const swipeAnimatingRef = useRef(false)
+  const swipeOffsetRef = useRef(0)
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const resetCalendarTransform = (animate: boolean) => {
     const element = calendarWrapRef.current
+    swipeOffsetRef.current = 0
     if (!element) return
-    element.style.transition = animate ? 'transform 180ms ease-out' : ''
+    // 少しだけ行き過ぎて戻る、柔らかいバネのような動きにする
+    element.style.transition = animate ? 'transform 300ms cubic-bezier(0.34, 1.25, 0.64, 1)' : ''
     element.style.transform = ''
   }
   const onCalendarTouchStart = (event: React.TouchEvent) => {
-    if (!isMobile || event.touches.length !== 1) {
+    if (!isMobile || swipeAnimatingRef.current || event.touches.length !== 1) {
       touchStartRef.current = null
       return
     }
@@ -151,7 +164,16 @@ const Home: React.FC<Props> = props => {
       touchStartRef.current = null
       return
     }
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now(), id: touch.identifier }
+    const now = Date.now()
+    touchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      time: now,
+      id: touch.identifier,
+      lastX: touch.clientX,
+      lastTime: now,
+      velocity: 0,
+    }
     resetCalendarTransform(false)
   }
   const onCalendarTouchMove = (event: React.TouchEvent) => {
@@ -160,20 +182,66 @@ const Home: React.FC<Props> = props => {
     const touch = event.touches[0]
     const dx = touch.clientX - start.x
     const dy = touch.clientY - start.y
+    const now = Date.now()
+    if (now > start.lastTime) {
+      const instantVelocity = (touch.clientX - start.lastX) / (now - start.lastTime)
+      start.velocity = start.velocity * 0.6 + instantVelocity * 0.4
+      start.lastX = touch.clientX
+      start.lastTime = now
+    }
     // 縦方向が優勢な動きはスクロールとして扱い、フリック判定をやめる
-    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx) * 0.58) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx) * 0.58) {
       touchStartRef.current = null
       resetCalendarTransform(true)
       return
     }
-    // 指の動きに少しだけ追随させる（再レンダリングを避けてDOMを直接操作）
-    if (Math.abs(dx) > 10 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // 指の動きにほぼそのまま追随させる（再レンダリングを避けてDOMを直接操作）。
+    // 大きく引いたときだけ、少し重みのある抵抗をかける
+    if (Math.abs(dx) > 4 && !prefersReducedMotion()) {
       const element = calendarWrapRef.current
       if (element) {
+        const distance = Math.abs(dx)
+        const offset = Math.sign(dx) * (distance <= 140 ? distance : 140 + (distance - 140) * 0.45)
+        swipeOffsetRef.current = offset
         element.style.transition = ''
-        element.style.transform = `translateX(${Math.max(-48, Math.min(48, dx * 0.3))}px)`
+        element.style.transform = `translateX(${offset}px)`
       }
     }
+  }
+  const navigateWithSwipeAnimation = (direction: 1 | -1) => {
+    lastSwipeAtRef.current = Date.now()
+    const element = calendarWrapRef.current
+    if (!element || prefersReducedMotion()) {
+      resetCalendarTransform(false)
+      if (direction < 0) {
+        props.goNext()
+      } else {
+        props.goPrev()
+      }
+      return
+    }
+    swipeAnimatingRef.current = true
+    // 今の月をフリック方向へ送り出してから、次の月を反対側から滑り込ませる
+    const outOffset = direction * Math.max(Math.abs(swipeOffsetRef.current), Math.min(element.offsetWidth * 0.45, 220))
+    element.style.transition = 'transform 150ms ease-in'
+    element.style.transform = `translateX(${outOffset}px)`
+    window.setTimeout(() => {
+      if (direction < 0) {
+        props.goNext()
+      } else {
+        props.goPrev()
+      }
+      element.style.transition = 'none'
+      element.style.transform = `translateX(${-direction * 72}px)`
+      void element.offsetWidth // アニメーション開始位置を確定させる
+      element.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+      element.style.transform = ''
+      swipeOffsetRef.current = 0
+      window.setTimeout(() => {
+        element.style.transition = ''
+        swipeAnimatingRef.current = false
+      }, 280)
+    }, 150)
   }
   const onCalendarTouchEnd = (event: React.TouchEvent) => {
     const start = touchStartRef.current
@@ -187,18 +255,17 @@ const Home: React.FC<Props> = props => {
     const dx = touch.clientX - start.x
     const dy = touch.clientY - start.y
     const elapsed = Date.now() - start.time
-    const isSwipe = Math.abs(dx) >= 60 && Math.abs(dy) < Math.abs(dx) * 0.58 && elapsed <= 500
+    // 距離が短くても、素早いフリックなら移動する
+    const isSwipe =
+      Math.abs(dy) < Math.abs(dx) * 0.58 &&
+      elapsed <= 1000 &&
+      (Math.abs(dx) >= 45 ||
+        (Math.abs(dx) >= 20 && Math.abs(start.velocity) >= 0.45 && Math.sign(start.velocity) === Math.sign(dx)))
     if (!isSwipe) {
       resetCalendarTransform(true)
       return
     }
-    resetCalendarTransform(false)
-    lastSwipeAtRef.current = Date.now()
-    if (dx < 0) {
-      props.goNext()
-    } else {
-      props.goPrev()
-    }
+    navigateWithSwipeAnimation(dx < 0 ? -1 : 1)
   }
   const onCalendarTouchCancel = () => {
     touchStartRef.current = null
