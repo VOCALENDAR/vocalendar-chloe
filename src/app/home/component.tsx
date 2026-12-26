@@ -19,7 +19,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material'
-import { MouseEventHandler, useState } from 'react'
+import { MouseEventHandler, useEffect, useRef, useState } from 'react'
 import SearchBox from '../../_features/searchBox'
 import SearchList from '../../_features/searchList'
 import ShowEventData from '../../_features/showEventData'
@@ -60,6 +60,75 @@ const Home: React.FC<Props> = props => {
   const toggleAllDay = (event: React.MouseEvent<HTMLElement>) => {
     props.toggleShowDayEvent(event as React.MouseEvent<HTMLButtonElement>)
     setHideAllDays(!isHideAllDays)
+  }
+  // スマホでは「戻る」で詳細→一覧→カレンダーと1段階ずつ戻れるよう、
+  // オーバーレイを開くたびに履歴を1つ積む（URLは変えない）
+  type OverlayLayer = 'search-list' | 'search-detail' | 'event-detail'
+  const overlayStackRef = useRef<OverlayLayer[]>([])
+  const pushOverlayLayer = (layer: OverlayLayer) => {
+    if (overlayStackRef.current[overlayStackRef.current.length - 1] === layer) return
+    window.history.pushState({ vocalendarOverlay: layer }, '', window.location.href)
+    overlayStackRef.current = [...overlayStackRef.current, layer]
+  }
+  // 検索詳細・カレンダーのイベント詳細は開く操作がこのコンポーネントの外にあるため、表示状態を見て履歴を積む
+  useEffect(() => {
+    if (!isMobile) return
+    if (isOpenSearchDialog && selectedEvent) {
+      if (!overlayStackRef.current.includes('search-list')) pushOverlayLayer('search-list')
+      pushOverlayLayer('search-detail')
+    } else if (props.showEventData) {
+      pushOverlayLayer('event-detail')
+    }
+  }, [isMobile, isOpenSearchDialog, selectedEvent, props.showEventData])
+  // 戻る・進むのときは、移動先の履歴が指すレイヤーに表示を合わせる
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const overlay = (event.state as { vocalendarOverlay?: OverlayLayer } | null)?.vocalendarOverlay
+      if (!overlay && overlayStackRef.current.length === 0) return
+      if (overlay === 'search-detail') {
+        overlayStackRef.current = ['search-list', 'search-detail']
+        setOpenSearchDialog(true)
+      } else if (overlay === 'search-list') {
+        overlayStackRef.current = ['search-list']
+        setOpenSearchDialog(true)
+        setSelectedEvent(undefined)
+        props.setShowEventData(undefined)
+      } else if (overlay === 'event-detail') {
+        overlayStackRef.current = ['event-detail']
+        setOpenSearchDialog(false)
+        setSelectedEvent(undefined)
+      } else {
+        overlayStackRef.current = []
+        setOpenSearchDialog(false)
+        setSelectedEvent(undefined)
+        props.setShowEventData(undefined)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [props.setShowEventData, setSelectedEvent])
+  // ×ボタン等で閉じるときは、履歴を積んである場合は戻る操作に寄せて履歴を溜めない
+  const closeSearchDetail = () => {
+    if (overlayStackRef.current[overlayStackRef.current.length - 1] === 'search-detail') {
+      window.history.back()
+    } else {
+      setSelectedEvent(undefined)
+    }
+  }
+  const closeSearch = () => {
+    if (overlayStackRef.current.length > 0) {
+      window.history.back()
+    } else {
+      setOpenSearchDialog(false)
+      setSelectedEvent(undefined)
+    }
+  }
+  const closeEventDetail = () => {
+    if (overlayStackRef.current[overlayStackRef.current.length - 1] === 'event-detail') {
+      window.history.back()
+    } else {
+      props.setShowEventData(undefined)
+    }
   }
   const closeButtonSx = {
     position: 'absolute',
@@ -313,17 +382,17 @@ const Home: React.FC<Props> = props => {
             minWidth: { xs: 'auto', sm: '64px' },
             px: { xs: 0.5, sm: 1 },
           }}
-          onClick={() => setOpenSearchDialog(true)}
+          onClick={() => {
+            if (isMobile) pushOverlayLayer('search-list')
+            setOpenSearchDialog(true)
+          }}
         ></Button>
         {/* 検索結果一覧 */}
         <SearchTextProvider>
           <Drawer
             anchor="right"
             open={isOpenSearchDialog}
-            onClose={() => {
-              setOpenSearchDialog(false)
-              setSelectedEvent(undefined)
-            }}
+            onClose={closeSearch}
             slotProps={{
               paper: {
                 sx: {
@@ -353,10 +422,19 @@ const Home: React.FC<Props> = props => {
                   boxSizing: 'border-box',
                 }}
               >
-                <SearchBox
-                  inputProps={{ sx: { fontSize: '1.5em', height: '2em', mr: -1, pl: '15px' } }}
-                  onClickAdditionalProcess={() => setSearchAnimationKey(key => key + 1)}
-                />
+                <Stack direction={'row'} alignItems={'flex-start'} spacing={1}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <SearchBox
+                      inputProps={{ sx: { fontSize: '1.5em', height: '2em', mr: -1, pl: '15px' } }}
+                      onClickAdditionalProcess={() => setSearchAnimationKey(key => key + 1)}
+                    />
+                  </Box>
+                  {isMobile && (
+                    <IconButton aria-label="検索を閉じる" onClick={closeSearch}>
+                      <CloseIcon />
+                    </IconButton>
+                  )}
+                </Stack>
                 <SearchList animationKey={searchAnimationKey} />
               </Stack>
               {selectedEvent && (
@@ -382,7 +460,7 @@ const Home: React.FC<Props> = props => {
                     }}
                   />
                   {isMobile && (
-                    <IconButton aria-label="閉じる" onClick={() => setSelectedEvent(undefined)} sx={closeButtonSx}>
+                    <IconButton aria-label="閉じる" onClick={closeSearchDetail} sx={closeButtonSx}>
                       <CloseIcon />
                     </IconButton>
                   )}
@@ -435,9 +513,7 @@ const Home: React.FC<Props> = props => {
       <Drawer
         anchor="right"
         open={props.showEventData != undefined}
-        onClose={(_event, _reason) => {
-          props.setShowEventData(undefined)
-        }}
+        onClose={closeEventDetail}
         slotProps={{
           paper: {
             sx: {
@@ -459,7 +535,7 @@ const Home: React.FC<Props> = props => {
           </Box>
         )}
         {isMobile && props.showEventData && (
-          <IconButton aria-label="閉じる" onClick={() => props.setShowEventData(undefined)} sx={closeButtonSx}>
+          <IconButton aria-label="閉じる" onClick={closeEventDetail} sx={closeButtonSx}>
             <CloseIcon />
           </IconButton>
         )}
