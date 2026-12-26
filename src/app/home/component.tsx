@@ -30,8 +30,8 @@ import './fullcalendar.css'
 
 type Props = {
   calendarRef: React.RefObject<FullCalendar>
-  goNext: MouseEventHandler<HTMLButtonElement>
-  goPrev: MouseEventHandler<HTMLButtonElement>
+  goNext: () => void
+  goPrev: () => void
   goToday: MouseEventHandler<HTMLButtonElement>
   changeView: MouseEventHandler<HTMLButtonElement>
   toggleShowDayEvent: MouseEventHandler<HTMLButtonElement>
@@ -129,6 +129,80 @@ const Home: React.FC<Props> = props => {
     } else {
       props.setShowEventData(undefined)
     }
+  }
+  // スマホではカレンダーを横にフリックして前へ・次へ移動できるようにする
+  const calendarWrapRef = useRef<HTMLDivElement>(null)
+  const touchStartRef = useRef<{ x: number; y: number; time: number; id: number } | null>(null)
+  const lastSwipeAtRef = useRef(0)
+  const resetCalendarTransform = (animate: boolean) => {
+    const element = calendarWrapRef.current
+    if (!element) return
+    element.style.transition = animate ? 'transform 180ms ease-out' : ''
+    element.style.transform = ''
+  }
+  const onCalendarTouchStart = (event: React.TouchEvent) => {
+    if (!isMobile || event.touches.length !== 1) {
+      touchStartRef.current = null
+      return
+    }
+    const touch = event.touches[0]
+    // 画面端はiOS Safariの戻る・進むジェスチャーと競合するため除外する
+    if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) {
+      touchStartRef.current = null
+      return
+    }
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now(), id: touch.identifier }
+    resetCalendarTransform(false)
+  }
+  const onCalendarTouchMove = (event: React.TouchEvent) => {
+    const start = touchStartRef.current
+    if (!start || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    // 縦方向が優勢な動きはスクロールとして扱い、フリック判定をやめる
+    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx) * 0.58) {
+      touchStartRef.current = null
+      resetCalendarTransform(true)
+      return
+    }
+    // 指の動きに少しだけ追随させる（再レンダリングを避けてDOMを直接操作）
+    if (Math.abs(dx) > 10 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const element = calendarWrapRef.current
+      if (element) {
+        element.style.transition = ''
+        element.style.transform = `translateX(${Math.max(-48, Math.min(48, dx * 0.3))}px)`
+      }
+    }
+  }
+  const onCalendarTouchEnd = (event: React.TouchEvent) => {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!start) return
+    const touch = Array.from(event.changedTouches).find(changed => changed.identifier === start.id)
+    if (!touch) {
+      resetCalendarTransform(true)
+      return
+    }
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    const elapsed = Date.now() - start.time
+    const isSwipe = Math.abs(dx) >= 60 && Math.abs(dy) < Math.abs(dx) * 0.58 && elapsed <= 500
+    if (!isSwipe) {
+      resetCalendarTransform(true)
+      return
+    }
+    resetCalendarTransform(false)
+    lastSwipeAtRef.current = Date.now()
+    if (dx < 0) {
+      props.goNext()
+    } else {
+      props.goPrev()
+    }
+  }
+  const onCalendarTouchCancel = () => {
+    touchStartRef.current = null
+    resetCalendarTransform(true)
   }
   const closeButtonSx = {
     position: 'absolute',
@@ -469,7 +543,14 @@ const Home: React.FC<Props> = props => {
             </Stack>
           </Drawer>
         </SearchTextProvider>
-        <Box sx={{ width: '100%', order: { xs: 6, sm: 11 } }}>
+        <Box
+          ref={calendarWrapRef}
+          onTouchStart={onCalendarTouchStart}
+          onTouchMove={onCalendarTouchMove}
+          onTouchEnd={onCalendarTouchEnd}
+          onTouchCancel={onCalendarTouchCancel}
+          sx={{ width: '100%', order: { xs: 6, sm: 11 }, touchAction: { xs: 'pan-y pinch-zoom', sm: 'auto' } }}
+        >
           <FullCalendar
             ref={props.calendarRef}
             plugins={[dayGridPlugin, timeGridPlugin, integrationPlugIn]}
@@ -502,7 +583,11 @@ const Home: React.FC<Props> = props => {
             // select={info => {
             //   alert(info)
             // }}
-            eventClick={props.eventClick}
+            eventClick={info => {
+              // フリック直後にイベントのタップとして誤判定されないようにする
+              if (Date.now() - lastSwipeAtRef.current < 600) return
+              props.eventClick(info)
+            }}
             eventBorderColor="#169D7D"
             eventBackgroundColor="#169D7D"
             contentHeight={isMobile ? 'calc(100dvh - 148px)' : 'calc(100vh - 110px)'}
