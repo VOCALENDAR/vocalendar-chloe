@@ -13,10 +13,11 @@ const OgImageComp: React.FC<Props> = React.memo(function OgImageCompInner(props)
   return props.imageURL ? (
     <Box
       sx={{
-        textAlign: 'center',
+        width: '100%',
+        lineHeight: 0,
       }}
     >
-      <img src={props.imageURL} style={{ maxWidth: '100%', height: 'auto' }} />
+      <img src={props.imageURL} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
     </Box>
   ) : (
     <></>

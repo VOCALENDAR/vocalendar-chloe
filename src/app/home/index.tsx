@@ -63,6 +63,8 @@ const HomeContainer: React.FC<Props> = React.memo(function HomeContainerInner(_p
       title: event.event.title,
       summary: '', // こっちでは不要
       start: event.event.start?.toISOString() ?? '',
+      end: event.event.end?.toISOString(),
+      allDay: event.event.allDay,
       location: event.event.extendedProps.location,
       description: event.event.extendedProps.description,
     })
