@@ -119,9 +119,19 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => {
       }}
     >
       <OgImage siteURL={extractURL(descriptionText)} />
-      <Box sx={{ p: '20px 24px 16px', display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Box
+        sx={{ p: { xs: '16px 16px 12px', sm: '20px 24px 16px' }, display: 'flex', flexDirection: 'column', gap: 1.25 }}
+      >
         {titleText && (
-          <Typography sx={{ fontWeight: 'bold', fontSize: '1.4rem', lineHeight: 1.35, wordBreak: 'break-word', mb: 1 }}>
+          <Typography
+            sx={{
+              fontWeight: 'bold',
+              fontSize: { xs: '1.25rem', sm: '1.4rem' },
+              lineHeight: 1.35,
+              wordBreak: 'break-word',
+              mb: 1,
+            }}
+          >
             {titleText}
           </Typography>
         )}
@@ -148,7 +158,7 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => {
         )}
       </Box>
       {showMap && (
-        <Box sx={{ width: '100%', height: '320px' }}>
+        <Box sx={{ width: '100%', height: { xs: '240px', sm: '320px' } }}>
           <iframe
             src={`https://maps.google.com/maps?q=${encodeURIComponent(locationText)}&output=embed`}
             width="100%"
@@ -160,7 +170,7 @@ const ShowEventData: React.FC<Props> = ({ event, sx }) => {
         </Box>
       )}
       {descriptionText.trim() && (
-        <Box sx={{ px: '24px', pb: '20px', pt: showMap ? '16px' : 0 }}>
+        <Box sx={{ px: { xs: '16px', sm: '24px' }, pb: '20px', pt: showMap ? '16px' : 0 }}>
           <Typography sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
             {/* 改行を反映 */}
             {linkifyText(descriptionText)}
